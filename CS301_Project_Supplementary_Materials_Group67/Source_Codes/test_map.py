@@ -6,7 +6,8 @@ Methods used:
   * Black-box, equivalence partitioning + boundary values (n < 3, n = 3, n = 4, duplicates,
     equal x-coordinates, hand-made instances with a known optimum).
   * White-box: each branch of sees_edge (crossing edge, vertex inside triangle, visible)
-    and of heuristic_map (error paths, insertion loop) is exercised.
+    and of heuristic_map (input validation, insertion loop) is exercised. Only the final
+    "no completely visible edge" error is not: it is unreachable for valid input (Theorem 3).
   * Random testing with an independent oracle: is_simple_polygon checks every output;
     brute_force_map gives a lower bound the heuristic may never beat.
 """

@@ -1,0 +1,9 @@
+n= 4  mean ratio=1.071 ± 0.097  max=2.114  optimal in 93%  brute force avg 0.000s
+n= 5  mean ratio=1.188 ± 0.134  max=2.453  optimal in 70%  brute force avg 0.000s
+n= 6  mean ratio=1.523 ± 0.292  max=5.068  optimal in 40%  brute force avg 0.001s
+n= 7  mean ratio=1.385 ± 0.140  max=2.467  optimal in 27%  brute force avg 0.003s
+n= 8  mean ratio=1.685 ± 0.285  max=4.277  optimal in 7%  brute force avg 0.015s
+n= 9  mean ratio=1.697 ± 0.236  max=3.374  optimal in 13%  brute force avg 0.069s
+n=10  mean ratio=1.663 ± 0.182  max=3.072  optimal in 3%  brute force avg 0.383s
+n=11  mean ratio=1.920 ± 0.231  max=3.949  optimal in 3%  brute force avg 1.711s
+n=12  mean ratio=1.781 ± 0.247  max=4.290  optimal in 0%  brute force avg 8.536s
