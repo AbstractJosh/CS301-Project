@@ -9,7 +9,7 @@ makes the locally cheapest area increase and never revisits a decision.
 
 Input must be in general position (distinct points, no three collinear) with integer
 coordinates of absolute value <= 10^9. Then every orientation value fits in int64
-(|value| < 2^61), so the numpy arithmetic below is exact. numpy only vectorizes the
+(|value| < 2^62), so the numpy arithmetic below is exact. numpy only vectorizes the
 O(k) loop over polygon edges; the algorithm is identical to the pseudocode.
 """
 import numpy as np

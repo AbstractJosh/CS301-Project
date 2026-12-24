@@ -12,7 +12,8 @@ CS301_Project_Supplementary_Materials_Group67/
 │   ├── heuristic.py     greedy sweep-insertion heuristic (Section 2.2)
 │   ├── test_map.py      functional tests (Section 7)
 │   ├── performance.py   running-time experiment (Section 5)
-│   └── quality.py       solution-quality experiment (Section 6)
+│   ├── quality.py       solution-quality experiment (Section 6)
+│   └── extra_checks.py  two small measurements quoted in Section 8
 └── Experiment_Results/  CSVs and charts written by the experiment scripts
 ```
 
@@ -23,6 +24,7 @@ cd CS301_Project_Supplementary_Materials_Group67/Source_Codes
 python -m unittest -v test_map   # functional tests
 python performance.py            # Section 5 -> Experiment_Results/performance.{csv,png}
 python quality.py                # Section 6 -> Experiment_Results/quality*.csv, quality.png
+python extra_checks.py           # Section 8 -> prints to the terminal
 python generator.py 20 1         # print a random 20-point instance (seed 1)
 ```
 

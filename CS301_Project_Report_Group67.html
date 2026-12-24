@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>CS301 Project Report - Group 67</title>
+<style>
+@page{size:A4;margin:20mm 21mm 22mm;@bottom-center{content:counter(page);font:11pt "Times New Roman",serif}}
+@page :first{@bottom-center{content:""}}
+body{font:11pt/1.42 "Times New Roman",serif;margin:0;color:#000}
+p{margin:0 0 7pt;text-align:justify}
+h1,h2,h3{break-after:avoid;margin:12pt 0 5pt;line-height:1.3}
+h1{font-size:13.5pt}h2{font-size:12pt}h3{font-size:11pt}
+code{font:9.5pt "Courier New",monospace}
+pre{font:8.4pt/1.3 "Courier New",monospace;border:1px solid #000;padding:7pt 9pt;margin:4pt 0 10pt;break-inside:avoid}
+ul,ol{margin:0 0 7pt;padding-left:20pt}li{margin-bottom:3pt;text-align:justify}
+.thm{border:1px solid #000;padding:7pt 9pt;margin:5pt 0 9pt;break-inside:avoid;text-align:justify}
+.eq{text-align:center;font-style:italic;margin:7pt 0}
+figure{margin:9pt 0;break-inside:avoid;text-align:center}
+figure img,figure svg{width:100%}
+figcaption{font-size:9.5pt;text-align:center;margin:4pt 0 9pt}
+table{border-collapse:collapse;width:100%;font-size:9.5pt;break-inside:avoid}
+th,td{border:1px solid #000;padding:3pt 5pt;text-align:center}
+td.l{text-align:left}
+sup,sub{line-height:0}
+svg text{font:10px "Times New Roman",serif}
+.cover{height:225mm;display:flow-root;text-align:center;font-family:Calibri,sans-serif;break-after:page}
+.cover div{font-size:16pt}.cover .box{border:1px solid #000;margin:25mm 12mm 35mm;padding:9mm 0;line-height:1.8}
+.cover table{width:auto;margin:6mm auto;font-size:13pt}.cover td{border:0;padding:2mm 6mm;text-align:left}
+</style></head><body>
+<div class="cover">
+<div class="box">CS301<br>2026-2027 Fall</div>
+<div>Project Report</div><div style="font-size:14pt;margin-top:5mm">Minimum Area Polygonization</div>
+<div style="margin-top:25mm">Group 67</div>
+<div style="margin-top:10mm">::Group Members::</div>
+<table>
+<tr><td>Ulukan Keskin</td><td>32306</td></tr>
+<tr><td>Kerem Alçı</td><td>34291</td></tr>
+<tr><td>Alperen Sarışen</td><td>33886</td></tr>
+</table></div>
+
+<h1>1. Problem Description</h1>
+<h2>1.1 Overview</h2>
+<p>Given a finite set of <i>n</i> distinct points in the two-dimensional Euclidean plane (with <i>n</i> ≥ 3), a <b>simple polygonization</b> of the point set is a closed simple polygon whose vertices are exactly those <i>n</i> points. A polygon is <b>simple</b> if non-adjacent edges do not intersect or touch at any point, and adjacent edges meet only at their shared endpoint without folding back on top of one another.</p>
+<p>In general, a point set can admit exponentially many different simple polygonizations, and these polygons can have very different areas. The <b>Minimum Area Polygonization (MAP)</b> problem asks us to find a simple polygon passing through all <i>n</i> given points whose enclosed area is as small as possible.</p>
+<h2>1.2 Decision Problem</h2>
+<p><b>Input:</b> A finite set <i>P</i> of <i>n</i> distinct points in the plane (<i>n</i> ≥ 3) with integer coordinates, and a positive threshold <i>A</i>.</p>
+<p><b>Question:</b> Does there exist a simple polygon whose vertex set is exactly <i>P</i> and whose enclosed area is at most <i>A</i>?</p>
+<h2>1.3 Optimization Problem</h2>
+<p><b>Input:</b> A finite set <i>P</i> of <i>n</i> distinct points in the plane (<i>n</i> ≥ 3) with integer coordinates.</p>
+<p><b>Objective:</b> Find a cyclic ordering of all points in <i>P</i> that forms a valid simple polygon and minimizes the enclosed polygon area (or determine that no simple polygon exists, for example when all points lie on one straight line).</p>
+<h2>1.4 Example Illustration</h2>
+<p>When points are in convex position (every point is a corner of the convex hull), there is only one simple polygonization, namely the convex hull itself. When no three points are collinear and at least one point lies strictly inside the convex hull, multiple simple polygonizations exist.</p>
+<p>Consider the 5-point set <i>P</i> = ((0, 0), (4, 0), (4, 4), (0, 4), (2, 1)), which consists of a 4 × 4 square (area 16) plus one interior point <i>p</i><sub>4</sub> = (2, 1). This exact instance is also used in our unit test suite (<code>test_map.py</code>). It has four distinct simple polygonizations, with areas 10, 12, 12 and 14. To minimize area, we want to indent the boundary inward toward <i>p</i><sub>4</sub> from the edge farthest from it, which is the top edge between (0, 4) and (4, 4): removing that triangle of area 6 leaves an optimal polygon of area 10. Figure 1 compares the optimal polygon found by our brute force algorithm, the valid but suboptimal polygon of area 14 produced by our greedy heuristic, and an invalid self-intersecting ordering.</p>
+<figure><svg viewBox="0 0 600 180">
+<g id="a" transform="translate(45,40)"><text x="50" y="-26" text-anchor="middle" font-weight="bold" style="font-weight:bold">(a) Optimal Simple Polygon</text><polygon points="0,100 100,100 100,0 50,75 0,0" fill="#e8e8e8" stroke="#000" stroke-width="1.5"/>
+<text x="-4" y="-4" text-anchor="middle">p3 (0,4)</text><text x="104" y="-4" text-anchor="middle">p2 (4,4)</text><text x="-4" y="113" text-anchor="middle">p0 (0,0)</text><text x="104" y="113" text-anchor="middle">p1 (4,0)</text><text x="50" y="89" text-anchor="middle">p4 (2,1)</text><text x="50" y="131" text-anchor="middle">Order: p0-p1-p2-p4-p3 | Area = 10</text></g>
+<g transform="translate(250,40)"><text x="50" y="-26" text-anchor="middle" style="font-weight:bold">(b) Suboptimal Simple Polygon</text><polygon points="0,100 0,0 100,0 100,100 50,75" fill="#e8e8e8" stroke="#000" stroke-width="1.5"/>
+<text x="-4" y="-4" text-anchor="middle">p3 (0,4)</text><text x="104" y="-4" text-anchor="middle">p2 (4,4)</text><text x="-4" y="113" text-anchor="middle">p0 (0,0)</text><text x="104" y="113" text-anchor="middle">p1 (4,0)</text><text x="50" y="68" text-anchor="middle">p4 (2,1)</text><text x="50" y="131" text-anchor="middle">Order: p0-p3-p2-p1-p4 | Area = 14</text></g>
+<g transform="translate(455,40)"><text x="50" y="-26" text-anchor="middle" style="font-weight:bold">(c) Invalid Self-Intersecting Order</text><polygon points="0,100 100,0 100,100 0,0 50,75" fill="none" stroke="#000" stroke-width="1.5"/><circle cx="50" cy="50" r="6" fill="none" stroke="#000" stroke-dasharray="2,2"/><text x="50" y="22" text-anchor="middle">crossing</text>
+<text x="-4" y="-4" text-anchor="middle">p3 (0,4)</text><text x="104" y="-4" text-anchor="middle">p2 (4,4)</text><text x="-4" y="113" text-anchor="middle">p0 (0,0)</text><text x="104" y="113" text-anchor="middle">p1 (4,0)</text><text x="50" y="96" text-anchor="middle">p4 (2,1)</text><text x="50" y="131" text-anchor="middle">Order: p0-p2-p1-p3-p4 | Not simple</text></g>
+</svg><figcaption><b>Figure 1.</b> Example orderings of <i>P</i>: (a) optimal simple polygon (area 10), (b) valid suboptimal polygon (area 14), and (c) invalid self-intersecting ordering.</figcaption></figure>
+<h2>1.5 Real World Applications</h2>
+<p>Finding a simple tight-fitting boundary through a set of points arises naturally in several applied domains:</p>
+<ul><li><b>Geographic Information Systems (GIS) and Mapping:</b> Reconstructing compact region footprints (such as building outlines, land parcels, or wildlife habitats) from GPS waypoints or LiDAR survey points where the convex hull would overestimate the true area.</li>
+<li><b>Computer Graphics and Shape Reconstruction:</b> Extracting a non-self-intersecting 2D contour from an unordered point cloud (curve and silhouette reconstruction) while keeping the enclosed shape tight.</li>
+<li><b>VLSI Design and Robotics:</b> Forming compact, non-crossing perimeter routes or wire boundaries that visit a fixed set of stations or pins without self-intersections while minimizing enclosed workspace or chip area.</li></ul>
+<h2>1.6 Hardness of the Problem</h2>
+<div class="thm"><b>Theorem 1 (Hardness of Minimum Area Polygonization).</b> The decision version of Minimum Area Polygonization is <b>NP-complete</b>, and the corresponding optimization problem is <b>NP-hard</b> (Fekete, 2000).</div>
+<p><i>Proof Reference:</i> The complete proof is given by Sándor P. Fekete in <i>“On Simple Polygonalizations with Optimal Area”</i>, Discrete &amp; Computational Geometry, Vol. 23, No. 1, pp. 73–110, 2000. The decision problem belongs to NP because, given a candidate cyclic ordering of the <i>n</i> points, we can verify in polynomial time (<i>O</i>(<i>n</i><sup>2</sup>) using exact segment-intersection tests) that the polygon is simple and compute its exact area in <i>O</i>(<i>n</i>) time using the shoelace formula to check whether it is at most <i>A</i>. For NP-hardness, Fekete gives a polynomial-time reduction from the Hamiltonian Cycle problem in planar cubic directed graphs: the constructed point set admits a grid-empty polygonization if and only if the graph has a Hamiltonian cycle, and by Pick's Theorem this is connected to polygons of minimum area. Because the decision problem is NP-complete, the optimization version is NP-hard, and no polynomial-time exact algorithm exists unless P = NP.</p>
+
+<h1>2. Algorithm Description</h1>
+<p>Both algorithms are based on the orientation determinant</p>
+<div class="eq">orient(a, b, c) = (b<sub>x</sub> − a<sub>x</sub>)(c<sub>y</sub> − a<sub>y</sub>) − (b<sub>y</sub> − a<sub>y</sub>)(c<sub>x</sub> − a<sub>x</sub>),</div>
+<p>which is computed in exact integer arithmetic, with no floating-point rounding error. The brute force algorithm uses the Python integer primitives in <code>geometry.py</code>; the heuristic uses the same formula on 64-bit NumPy integers. The sign of <code>orient(a, b, c)</code> indicates whether <i>a</i> → <i>b</i> → <i>c</i> turns left (&gt; 0), turns right (&lt; 0), or is collinear (= 0). Twice the area of a polygon is computed exactly as an integer via the shoelace formula (<code>area2</code>), and closed-segment intersections follow the standard predicate of Cormen et al. (2009, Section 33.1) (<code>segments_intersect</code>).</p>
+<h2>2.1 Brute Force Algorithm</h2>
+<h3>2.1.1 Overview</h3>
+<p>Our exact algorithm (implemented in <code>brute_force.py</code> as <code>brute_force_map</code>) finds a guaranteed minimum-area simple polygon using <b>backtracking (exhaustive depth-first search with geometric pruning)</b>. Every simple polygon on <i>n</i> points corresponds to a cyclic ordering of the point indices. Because shifting the start vertex produces the same polygon, we fix point 0 as the starting vertex of every candidate path, so each polygon is no longer counted once for each of its <i>n</i> rotations.</p>
+<p>Starting from <code>path = [0]</code>, the algorithm recursively appends unused vertices one at a time. Before appending a candidate vertex <i>v</i> to the current end vertex <i>u</i>, the helper <code>edge_ok(u, v)</code> checks that the new segment <i>u–v</i> does not intersect any earlier non-adjacent path edge and does not fold back onto the immediately preceding edge (<code>overlaps_at</code>). If a conflict occurs, that branch is pruned immediately because adding more edges can never remove an existing intersection.</p>
+<p>When <code>path</code> reaches length <i>n</i>, the algorithm avoids evaluating each polygon twice (clockwise and counterclockwise) by keeping only orderings where <code>path[1] &lt; path[n - 1]</code>. It then checks the closing edge from <code>path[n - 1]</code> back to <code>path[0]</code> using <code>closing_ok()</code>. If valid, it computes exact twice-area via <code>area2</code> and updates the best solution found so far.</p>
+<p><b>Algorithm Design Technique:</b> This algorithm follows the <b>Backtracking</b> design paradigm because it systematically constructs candidate solutions step by step in a search tree, abandons (prunes) any partial path as soon as a simplicity constraint is violated, and backtracks to try the next choice until the entire feasible search space has been explored.</p>
+<h3>2.1.2 Pseudocode</h3>
+<pre>BruteForceMAP(P)
+    // P: list of n points (n &gt;= 3)
+    bestOrder &lt;- NULL
+    bestArea2 &lt;- INFINITY
+    path &lt;- [0]
+    used[0..n-1] &lt;- FALSE; used[0] &lt;- TRUE
+
+    EdgeOK(u, v):
+        k &lt;- length(path)
+        for i &lt;- 0 to k - 3:
+            if SegmentsIntersect(P[path[i]], P[path[i+1]], P[u], P[v]):
+                return FALSE
+        if k &gt;= 2 and OverlapsAt(P[u], P[path[k-2]], P[v]):
+            return FALSE
+        return TRUE
+
+    ClosingOK():
+        u &lt;- path[n-1]; s &lt;- path[0]
+        for i &lt;- 1 to n - 3:
+            if SegmentsIntersect(P[path[i]], P[path[i+1]], P[u], P[s]):
+                return FALSE
+        if OverlapsAt(P[u], P[path[n-2]], P[s]) or
+           OverlapsAt(P[s], P[path[1]], P[u]):
+            return FALSE
+        return TRUE
+
+    Extend():
+        if length(path) == n:
+            if path[1] &lt; path[n-1] and ClosingOK():
+                a &lt;- Area2(P, path)
+                if a &lt; bestArea2:
+                    bestArea2 &lt;- a
+                    bestOrder &lt;- copy(path)
+            return
+        u &lt;- path[length(path) - 1]
+        for v &lt;- 1 to n - 1:
+            if not used[v] and EdgeOK(u, v):
+                used[v] &lt;- TRUE
+                append v to path
+                Extend()
+                remove last element from path
+                used[v] &lt;- FALSE
+
+    Extend()
+    if bestOrder == NULL: return (NULL, NULL)
+    return (bestOrder, bestArea2)</pre>
+<h2>2.2 Heuristic Algorithm</h2>
+<h3>2.2.1 Overview</h3>
+<p>Our polynomial-time heuristic (implemented in <code>heuristic.py</code> as <code>heuristic_map</code>) is a <b>Greedy Sweep-Insertion</b> algorithm. It assumes the input points are distinct, have integer coordinates with |<i>x</i>|, |<i>y</i>| ≤ 10<sup>9</sup> (so all orientation values fit inside 64-bit signed integers without overflow), and are in general position (no three points are collinear).</p>
+<p>First, the algorithm sorts the point indices in lexicographic order: increasing <i>x</i>-coordinate, breaking ties by increasing <i>y</i>-coordinate. It initializes the simple polygon with the triangle formed by the first three sorted points. Each remaining point <i>p</i>, taken in sweep order, lies strictly outside the convex hull of the current polygon. For every polygon edge (<i>A</i>, <i>B</i>), replacing edge <i>A–B</i> with the two edges <i>A–p</i> and <i>p–B</i> increases the polygon area by the area of triangle (<i>A</i>, <i>B</i>, <i>p</i>), provided that <i>p</i> sees edge (<i>A</i>, <i>B</i>) completely.</p>
+<p>To choose the locally cheapest valid insertion, the algorithm computes twice the added triangle area <code>|orient(A, B, p)|</code> for all current edges, sorts the edges in ascending order of added area, and tests them one by one with <code>sees_edge</code>. An edge (<i>A</i>, <i>B</i>) is completely visible from <i>p</i> if: (1) neither segment <i>p–A</i> nor segment <i>p–B</i> properly crosses any edge of the current polygon, and (2) no other vertex of the current polygon lies strictly inside triangle (<i>A</i>, <i>B</i>, <i>p</i>). Figure 2 illustrates both rejection conditions. The algorithm inserts <i>p</i> into the first visible edge it finds and never backtracks.</p>
+<figure><svg viewBox="0 0 600 165">
+<text x="150" y="12" text-anchor="middle" style="font-weight:bold">(a) Visible Edge vs. Edge Blocked by Crossing</text>
+<polygon points="40,135 140,135 140,35 90,115 40,35" fill="#e8e8e8" stroke="#000" stroke-width="1.5"/>
+<path d="M140,135L240,85L140,35" fill="none" stroke="#000" stroke-width="1.3"/><path d="M40,135L240,85L40,35" fill="none" stroke="#000" stroke-dasharray="4,3"/>
+<circle cx="240" cy="85" r="3" fill="#fff" stroke="#000"/><text x="246" y="88">p (20,5)</text><text x="40" y="29" text-anchor="middle">(0,10)</text><text x="140" y="29" text-anchor="middle">(10,10)</text><text x="40" y="147" text-anchor="middle">(0,0)</text><text x="140" y="147" text-anchor="middle">(10,0)</text>
+<text x="150" y="161" text-anchor="middle">Solid: visible right edge. Dashed: left edge is blocked.</text>
+<text x="455" y="12" text-anchor="middle" style="font-weight:bold">(b) Edge Blocked by Vertex Inside Triangle</text>
+<polygon points="405,135 505,135 455,124" fill="#e8e8e8" stroke="#000" stroke-width="1.5"/><path d="M405,135L455,25L505,135" fill="none" stroke="#000" stroke-dasharray="4,3"/>
+<circle cx="455" cy="25" r="3" fill="#fff" stroke="#000"/><text x="462" y="28">p (5,20)</text><text x="455" y="117" text-anchor="middle">Z (5,2)</text><text x="395" y="147" text-anchor="middle">A (0,0)</text><text x="515" y="147" text-anchor="middle">B (10,0)</text>
+<text x="455" y="161" text-anchor="middle">No edge crosses pA or pB, yet Z lies inside triangle ABp.</text></svg>
+<figcaption><b>Figure 2.</b> Visibility check in <code>sees_edge</code>, using the test polygons from <code>test_map.py</code> (panel b is not to scale): (a) the right edge is visible while the left edge is blocked by crossings; (b) edge <i>A–B</i> has no crossing on <i>pA</i> or <i>pB</i>, but is rejected because vertex <i>Z</i> lies strictly inside triangle <i>ABp</i>.</figcaption></figure>
+<p><b>Algorithm Design Technique:</b> This algorithm follows the <b>Greedy</b> design technique combined with an <b>incremental plane-sweep construction</b>. At every insertion step, it commits irreversibly to the visible edge that produces the smallest immediate area increase, without looking ahead to future points or revisiting earlier insertions. It is a heuristic and not an approximation algorithm: we do not claim or prove a ratio bound, and we evaluate its solution quality experimentally in Section 6. In our Python implementation, the <i>O</i>(<i>k</i>) edge checks inside <code>sees_edge</code> and the added-area computation are vectorized with <code>int64</code> NumPy arrays; the algorithm is the same as the pseudocode below.</p>
+<h3>2.2.2 Pseudocode</h3>
+<pre>SeesEdge(poly, P, i, p)
+    // poly: current simple polygon with k vertices; edge i is (A, B)
+    k &lt;- length(poly)
+    A &lt;- P[poly[i]]
+    B &lt;- P[poly[(i + 1) mod k]]
+    for m &lt;- 0 to k - 1:
+        C &lt;- P[poly[m]]
+        D &lt;- P[poly[(m + 1) mod k]]
+        if m != i:
+            if SegmentsProperlyCross(p, A, C, D) or
+               SegmentsProperlyCross(p, B, C, D):
+                return FALSE
+        if m != i and m != (i + 1) mod k:
+            if StrictlyInsideTriangle(C, A, B, p):
+                return FALSE
+    return TRUE
+
+HeuristicMAP(P)
+    // P: n distinct integer points in general position (n &gt;= 3, |c| &lt;= 10^9)
+    validate n &gt;= 3, all points distinct, and all |coord| &lt;= 10^9
+    order &lt;- indices 0..n-1 sorted by (P[i].x, P[i].y)
+    poly &lt;- [order[0], order[1], order[2]]
+
+    for t &lt;- 3 to n - 1:
+        q &lt;- order[t]
+        p &lt;- P[q]
+        k &lt;- length(poly)
+        for i &lt;- 0 to k - 1:
+            added[i] &lt;- |Orient(P[poly[i]], P[poly[(i + 1) mod k]], p)|
+        edgeOrder &lt;- indices 0..k-1 stably sorted by ascending added[i]
+        inserted &lt;- FALSE
+        for each i in edgeOrder:
+            if SeesEdge(poly, P, i, p):
+                insert q into poly immediately after index i
+                inserted &lt;- TRUE
+                break
+        if not inserted:
+            raise Error("input is not in general position")
+
+    return poly</pre>
+<h1>3. Algorithm Analysis</h1>
+<h2>3.1 Brute Force Algorithm</h2>
+<h3>3.1.1 Correctness Analysis</h3>
+<div class="thm"><b>Theorem 2 (Correctness of <code>BruteForceMAP</code>).</b> For any set <i>P</i> of <i>n</i> ≥ 3 distinct points, <code>BruteForceMAP(P)</code> terminates and returns a valid simple polygon of minimum possible area if at least one simple polygon exists, or returns <code>(NULL, NULL)</code> if no simple polygon exists.</div>
+<p><i>Proof:</i> Every simple polygon on <i>n</i> points is a cycle of length <i>n</i> visiting each point once. Starting the cycle at vertex 0 removes the cyclic shifts, and requiring <code>path[1] &lt; path[n - 1]</code> selects exactly one of the two traversal directions. Thus every distinct simple polygon has a unique canonical permutation of the form [0, <i>v</i><sub>1</sub>, ..., <i>v</i><sub>n−1</sub>] with <i>v</i><sub>1</sub> &lt; <i>v</i><sub>n−1</sub>.</p>
+<p><b>Termination:</b> Each recursive call to <code>Extend</code> increases <code>length(path)</code> by 1, and recursion stops at <code>length(path) == n</code>. Each call makes at most <i>n</i> − 1 further calls, so the recursion tree is finite and the algorithm always terminates.</p>
+<p><b>Validity of returned solution:</b> Whenever <code>bestOrder</code> is updated, every path edge has passed <code>EdgeOK</code> (no intersection with any earlier non-adjacent edge and no fold-back with the previous edge), and the closing edge has passed <code>ClosingOK</code> (no intersection with non-adjacent edges and no fold-back at vertex 0 or vertex <code>path[n - 1]</code>). Hence every pair of edges satisfies the simplicity condition, and because all geometric checks use exact integer arithmetic, any returned polygon is a valid simple polygon.</p>
+<p><b>Optimality (proof by contradiction):</b> Suppose that a valid simple polygon <i>Q</i> exists with strictly smaller area than the polygon returned by <code>BruteForceMAP</code> (or that <i>Q</i> exists while the algorithm returns <code>NULL</code>). Let <i>C</i> be the unique canonical vertex sequence of <i>Q</i>. Because <i>Q</i> is simple, no two edges of <i>Q</i> cross or overlap, so every prefix of <i>C</i> passes <code>EdgeOK</code> and is never pruned. Therefore <code>Extend</code> eventually reaches the leaf <code>path == C</code>, where <code>path[1] &lt; path[n - 1]</code> and <code>ClosingOK()</code> both hold. At that leaf <code>Area2(P, C)</code> is compared with the best area so far, so from then on <code>bestOrder</code> has area at most that of <i>Q</i>. This contradicts our assumption, so <code>BruteForceMAP</code> always finds a minimum-area simple polygon. ∎</p>
+<h3>3.1.2 Time Complexity</h3>
+<p><b>Simple upper bound (ignoring pruning).</b> Let <i>k</i> denote the current length of <code>path</code>. If no branches were pruned, there would be (<i>n</i> − 1)! / (<i>n</i> − <i>k</i>)! partial paths of length <i>k</i>, each testing <i>n</i> − <i>k</i> unused vertices with an <i>O</i>(<i>k</i>) call to <code>EdgeOK</code>. Summing over <i>k</i> = 1, ..., <i>n</i> − 1 gives at most a constant times <i>n</i> · (<i>n</i> − 1)! · (1 + 1/1! + 1/2! + … + 1/(<i>n</i> − 2)!) &lt; <i>e</i> · <i>n</i>!, plus <i>O</i>(<i>n</i> · (<i>n</i> − 1)!) = <i>O</i>(<i>n</i>!) at the leaves. So the running time is <i>O</i>(<i>n</i>!). This bound is correct but not tight, because it ignores pruning.</p>
+<p><b>Tighter upper bound (with pruning).</b> <code>Extend</code> is only called on paths that start at point 0 and have no crossing or overlapping edges. Different paths have different edge sets, and each one can be viewed as a crossing-free straight-line graph on the <i>n</i> points (if some points are collinear, a sufficiently small perturbation of the points keeps all of these paths crossing-free). Sharir and Sheffer (2013) proved that any set of <i>n</i> points has at most <i>O</i>*(187.53<sup><i>n</i></sup>) crossing-free straight-line graphs, where <i>O</i>* hides polynomial factors. Each call of <code>Extend</code> does <i>O</i>(<i>n</i><sup>2</sup>) work of its own (at most <i>n</i> candidates, each checked in <i>O</i>(<i>n</i>) time), so the total running time is <i>O</i>*(187.53<sup><i>n</i></sup>) = 2<sup><i>O</i>(<i>n</i>)</sup>. This grows more slowly than <i>n</i>! as <i>n</i> → ∞.</p>
+<p><b>Lower bound for the worst case.</b> Let all <i>n</i> points lie on a circle. Starting from vertex 0, we may move at each step to either the next clockwise or the next counterclockwise unvisited vertex without ever creating a crossing. This gives at least 2<sup><i>n</i>−2</sup> different non-crossing paths, all of which the algorithm visits, so its worst-case running time is Ω(2<sup><i>n</i></sup>).</p>
+<p>Together, the worst-case running time of <code>BruteForceMAP</code> is <b>2<sup>Θ(<i>n</i>)</sup></b>, i.e. exponential in <i>n</i>. This agrees with Section 6, where the measured time grows by a roughly constant factor for each added point.</p>
+<h3>3.1.3 Space Complexity</h3>
+<p>The algorithm stores the input point list <i>P</i>, the current vertex list <code>path</code>, the boolean array <code>used</code>, and a single copy of <code>bestOrder</code>, each of size Θ(<i>n</i>). The recursion depth of <code>Extend</code> never exceeds <i>n</i> and each call uses constant extra memory, so the call stack also uses Θ(<i>n</i>). Therefore, the total space complexity of <code>BruteForceMAP</code> is <b>Θ(<i>n</i>)</b>.</p>
+<h2>3.2 Heuristic Algorithm</h2>
+<h3>3.2.1 Correctness Analysis</h3>
+<p>Because Minimum Area Polygonization is NP-hard, a polynomial-time heuristic is not expected to find the minimum area on every input. Following the project specification, correctness here means that the heuristic always returns a <i>valid</i> result.</p>
+<div class="thm"><b>Theorem 3 (Correctness of <code>HeuristicMAP</code>).</b> Given any set <i>P</i> of <i>n</i> ≥ 3 distinct integer points in general position with coordinates in [−10<sup>9</sup>, 10<sup>9</sup>], <code>HeuristicMAP(P)</code> terminates and returns a valid simple polygon visiting every point in <i>P</i> exactly once.</div>
+<p><i>Proof (by induction on the number of points k in the polygon):</i></p>
+<p><b>Base case (<i>k</i> = 3):</b> The first three points in lexicographic (<i>x</i>, <i>y</i>) order are distinct and non-collinear (by general position), so connecting them in cyclic order forms a valid simple triangle <i>P</i><sub>3</sub>.</p>
+<p><b>Inductive step:</b> Assume that after <i>k</i> points (3 ≤ <i>k</i> &lt; <i>n</i>), <code>poly</code> represents a valid simple polygon <i>P</i><sub><i>k</i></sub> on the first <i>k</i> sorted points. Let <i>p</i> be the (<i>k</i> + 1)-th point in lexicographic order. We establish three facts:</p>
+<ol><li><b><i>p</i> lies strictly outside the convex hull of <i>P</i><sub><i>k</i></sub>:</b> By lexicographic sorting, either <i>p</i> has a strictly larger <i>x</i>-coordinate than all vertices of <i>P</i><sub><i>k</i></sub>, or it shares the maximum <i>x</i>-coordinate and has a strictly larger <i>y</i>-coordinate than all vertices on that vertical line. In either case, a vertical or slightly tilted straight line separates <i>p</i> strictly from all points of <i>P</i><sub><i>k</i></sub>, so <i>p</i> lies strictly outside the convex hull.</li>
+<li><b>At least one edge of <i>P</i><sub><i>k</i></sub> is completely visible from <i>p</i>:</b> Consider rays starting at <i>p</i> directed toward <i>P</i><sub><i>k</i></sub>. Because all of <i>P</i><sub><i>k</i></sub> lies on one side of a separating line, these rays span an angle strictly smaller than 180 degrees. Define edge <i>e</i><sub>1</sub> to be “in front of” edge <i>e</i><sub>2</sub> if some ray from <i>p</i> hits <i>e</i><sub>1</sub> strictly before hitting <i>e</i><sub>2</sub>. For non-crossing segments in such a half-plane, this relation cannot contain a cycle (a classic result on ordering non-crossing segments; Guibas &amp; Yao, 1980, state it for parallel directions, and a projective map that sends <i>p</i> to infinity turns our rays into parallel ones). Since <i>P</i><sub><i>k</i></sub> has finitely many edges, there is an edge (<i>A</i>, <i>B</i>) with no edge in front of it. No ray from <i>p</i> to a point of (<i>A</i>, <i>B</i>) hits another edge before reaching (<i>A</i>, <i>B</i>). Consequently, neither <i>p–A</i> nor <i>p–B</i> crosses any edge of <i>P</i><sub><i>k</i></sub>, and no vertex of <i>P</i><sub><i>k</i></sub> lies inside triangle (<i>A</i>, <i>B</i>, <i>p</i>), so <code>SeesEdge</code> returns <code>TRUE</code> for (<i>A</i>, <i>B</i>). Therefore the insertion loop always finds a valid edge and never fails.</li>
+<li><b>Replacing edge (<i>A</i>, <i>B</i>) with <i>A–p–B</i> preserves simplicity:</b> Suppose <code>SeesEdge</code> accepts edge (<i>A</i>, <i>B</i>). Because no three points are collinear, segments <i>p–A</i> and <i>p–B</i> cannot pass through any other vertex or fold back onto adjacent edges, and <code>SeesEdge</code> verifies that neither segment properly crosses any edge of <i>P</i><sub><i>k</i></sub>. Moreover, the interior of triangle (<i>A</i>, <i>B</i>, <i>p</i>) cannot overlap the interior of <i>P</i><sub><i>k</i></sub>: if it did, then since <i>p</i> lies outside <i>P</i><sub><i>k</i></sub>, the boundary of <i>P</i><sub><i>k</i></sub> would have to either place a vertex inside the triangle or cross <i>p–A</i> or <i>p–B</i>, both of which <code>SeesEdge</code> rules out. Thus replacing <i>A–B</i> with <i>A–p–B</i> produces a valid simple polygon <i>P</i><sub><i>k</i>+1</sub> on <i>k</i> + 1 vertices whose area increases by exactly the area of triangle (<i>A</i>, <i>B</i>, <i>p</i>).</li></ol>
+<p>Finally, since all coordinates satisfy |<i>c</i>| ≤ 10<sup>9</sup>, every coordinate difference has magnitude at most 2 × 10<sup>9</sup>, so each of the two products in the determinant is at most 4 × 10<sup>18</sup> and their difference is at most 8 × 10<sup>18</sup> &lt; 2<sup>63</sup> − 1. The 64-bit integer arithmetic in <code>heuristic.py</code> is therefore exact. By induction up to <i>k</i> = <i>n</i>, the algorithm terminates after <i>n</i> − 3 insertions and returns a valid simple polygon containing all <i>n</i> points. ∎</p>
+<h3>3.2.2 Time Complexity</h3>
+<p>We analyze each stage of <code>HeuristicMAP</code> for an input of <i>n</i> points:</p>
+<ul><li><b>Input validation:</b> Checking distinctness via a hash set (expected time) and coordinate bounds takes Θ(<i>n</i>) time.</li>
+<li><b>Initial sweep sort:</b> Sorting the <i>n</i> point indices by (<i>x</i>, <i>y</i>) takes <i>O</i>(<i>n</i> log <i>n</i>) time.</li>
+<li><b>Insertion loop:</b> The outer loop runs <i>n</i> − 3 times, with polygon size <i>k</i> growing from 3 to <i>n</i> − 1. At step <i>k</i>:
+<ul><li>Computing the added triangle area for all <i>k</i> edges takes Θ(<i>k</i>) time.</li>
+<li>Sorting the <i>k</i> candidate edges by added area takes <i>O</i>(<i>k</i> log <i>k</i>) time.</li>
+<li>Each call to <code>SeesEdge</code> scans at most <i>k</i> edges and <i>k</i> vertices in <i>O</i>(<i>k</i>) time. At most <i>k</i> candidate edges are tested before a visible one is found, so visibility testing costs <i>O</i>(<i>k</i><sup>2</sup>) time.</li>
+<li>Inserting the new vertex into <code>poly</code>, <code>px</code>, and <code>py</code> takes <i>O</i>(<i>k</i>) time.</li></ul></li></ul>
+<p>Summing <i>O</i>(<i>k</i><sup>2</sup>) over <i>k</i> = 3, 4, ..., <i>n</i> − 1 gives a worst-case time complexity of <b><i>O</i>(<i>n</i><sup>3</sup>)</b>. This would be reached only if a constant fraction of all edges were cheaper than the chosen edge but hidden, in a constant fraction of the steps. We do not have a family of inputs that provably forces this, so we state the bound as <i>O</i>(<i>n</i><sup>3</sup>) and do not claim Θ(<i>n</i><sup>3</sup>). If a visible edge is found after <i>O</i>(1) visibility checks per step, step <i>k</i> takes <i>O</i>(<i>k</i> log <i>k</i>) time and the total running time drops to <i>O</i>(<i>n</i><sup>2</sup> log <i>n</i>). In every case the running time is Ω(<i>n</i><sup>2</sup>), because each step computes all <i>k</i> added areas.</p>
+<h3>3.2.3 Space Complexity</h3>
+<p>The algorithm maintains the sorted index list <code>order</code>, the polygon index list <code>poly</code>, the two <code>int64</code> coordinate arrays <code>px</code> and <code>py</code>, and per-step arrays of size <i>k</i> ≤ <i>n</i> for candidate areas, sorted edge indices, and visibility masks. Each has size <i>O</i>(<i>n</i>), and all temporary arrays are discarded after use. Thus, the total space complexity of <code>HeuristicMAP</code> is <b>Θ(<i>n</i>)</b>.</p>
+
+<h1>4. Sample Generation (Random Instance Generator)</h1>
+<p>To run repeatable performance, quality, and functional tests across arbitrary problem sizes, we implemented a parametric random instance generator in <code>generator.py</code> (function <code>generate_points(n, coord_max=10**9, seed=None)</code>). Given a problem size <i>n</i>, a coordinate bound <code>coord_max</code> and an optional random seed, it generates <i>n</i> distinct integer points in the square grid [0, <code>coord_max</code>]<sup>2</sup>.</p>
+<p>Each candidate point (<i>x</i>, <i>y</i>) is drawn uniformly at random using an isolated <code>random.Random(seed)</code> generator so that every instance is reproducible. Duplicate points are rejected using a hash set <code>seen</code>. For <i>n</i> ≤ 100, the generator also tests every pair of already chosen points (<i>a</i>, <i>b</i>) and rejects any candidate <i>q</i> with <code>orient(a, b, q) == 0</code>, which guarantees general position.</p>
+<p>Testing all existing pairs costs <i>O</i>(<i>n</i><sup>2</sup>) per point (<i>O</i>(<i>n</i><sup>3</sup>) overall), which would be too slow for thousands of points. On a 10<sup>9</sup> × 10<sup>9</sup> integer grid, however, three uniformly random points are almost never collinear: the probability is within a small factor of 10<sup>−17</sup>, and even at our largest size <i>n</i> = 5000 there are only about 2 × 10<sup>10</sup> triples, so the expected number of collinear triples is far below 10<sup>−5</sup>. For <i>n</i> &gt; 100 we therefore skip the check, which keeps generation linear in <i>n</i>; general position then holds with overwhelming probability, although it is not strictly guaranteed.</p>
+<pre>GeneratePoints(n, coord_max = 10^9, seed = NULL)
+    if n &lt; 0:
+        raise Error("n must be non-negative")
+    rng &lt;- new RandomGenerator(seed)
+    pts &lt;- empty list
+    seen &lt;- empty set
+
+    while length(pts) &lt; n:
+        q &lt;- (rng.RandomInt(0, coord_max), rng.RandomInt(0, coord_max))
+        if q is in seen:
+            continue
+        if n &lt;= 100 and some pair (a, b) in pts has Orient(a, b, q) == 0:
+            continue
+        append q to pts
+        add q to seen
+
+    return pts</pre>
+<h1>5. Experimental Analysis of The Performance (Performance Testing)</h1>
+<p>To evaluate the practical running time of our heuristic algorithm (<code>heuristic_map</code>), we executed <code>performance.py</code> for 12 input sizes from <i>n</i> = 10 to <i>n</i> = 5000. All measurements were collected on a Windows 11 desktop PC (AMD Ryzen 7 5700, 32 GB RAM) running Python 3.14.7 with NumPy 2.5.3, with no other heavy workload. Execution time was measured with <code>time.perf_counter()</code> strictly around the call to <code>heuristic_map(pts)</code>, excluding random point generation.</p>
+<p>Following the statistical methodology covered in the lectures, a single measurement per input size is not reliable due to instance variation and system noise. For each size <i>n</i>, we generated fresh random instances (with seeds <code>n * 100000 + run_index</code>) and repeated timing until at least 30 runs were collected and the <b>95% confidence interval</b> [<i>a</i> − <i>b</i>, <i>a</i> + <i>b</i>] satisfied the narrowness condition <b><i>b</i> / <i>a</i> &lt; 0.1</b>. Here <i>a</i> is the sample mean, <i>s</i> is the sample standard deviation, <i>m</i> is the number of runs (<i>m</i> ≥ 30, so we use the normal quantile <i>z</i> = 1.96), and <i>b</i> = 1.96 · <i>s</i> / √<i>m</i>. Table 1 summarizes the results.</p>
+<table><tr><th>n</th><th>Runs (m)</th><th>Mean Time a (s)</th><th>Half-Width b (s)</th><th>95% CI [a − b, a + b] (s)</th><th>b / a</th></tr><tr><td>10</td><td>30</td><td>0.001233</td><td>0.000070</td><td>[0.001164, 0.001303]</td><td>0.0564</td></tr><tr><td>20</td><td>30</td><td>0.003680</td><td>0.000334</td><td>[0.003346, 0.004014]</td><td>0.0909</td></tr><tr><td>50</td><td>30</td><td>0.011959</td><td>0.000753</td><td>[0.011206, 0.012712]</td><td>0.0630</td></tr><tr><td>100</td><td>30</td><td>0.030134</td><td>0.001203</td><td>[0.028931, 0.031337]</td><td>0.0399</td></tr><tr><td>200</td><td>30</td><td>0.076075</td><td>0.002470</td><td>[0.073605, 0.078544]</td><td>0.0325</td></tr><tr><td>500</td><td>30</td><td>0.261379</td><td>0.010159</td><td>[0.251220, 0.271539]</td><td>0.0389</td></tr><tr><td>1000</td><td>30</td><td>0.706177</td><td>0.019708</td><td>[0.686470, 0.725885]</td><td>0.0279</td></tr><tr><td>1500</td><td>30</td><td>1.321355</td><td>0.046867</td><td>[1.274487, 1.368222]</td><td>0.0355</td></tr><tr><td>2000</td><td>30</td><td>2.036159</td><td>0.052025</td><td>[1.984134, 2.088184]</td><td>0.0256</td></tr><tr><td>3000</td><td>30</td><td>3.825668</td><td>0.091742</td><td>[3.733926, 3.917411]</td><td>0.0240</td></tr><tr><td>4000</td><td>30</td><td>6.357273</td><td>0.209111</td><td>[6.148162, 6.566384]</td><td>0.0329</td></tr><tr><td>5000</td><td>30</td><td>9.241858</td><td>0.159973</td><td>[9.081885, 9.401831]</td><td>0.0173</td></tr></table>
+<figcaption><b>Table 1.</b> Experimental running time of <code>heuristic_map</code> at 95% confidence level (all sizes satisfy <i>b</i> / <i>a</i> &lt; 0.1).</figcaption>
+<p>Every input size reached <i>b</i> / <i>a</i> &lt; 0.1; the largest value is 0.0909 (at <i>n</i> = 20). For 5000 points, the heuristic takes 9.24 seconds on average.</p>
+<p>To derive an empirical running-time expression, we applied least-squares linear regression to the log-transformed data. The fitted line on the log-log plot is</p>
+<div class="eq">ln T(n) = 1.411 · ln(n) − 9.968 &nbsp; (R<sup>2</sup> = 0.9989)</div>
+<p>Exponentiating both sides yields the empirical running-time expression:</p>
+<div class="eq">T(n) = 4.687 × 10<sup>−5</sup> · n<sup>1.411</sup> seconds</div>
+<figure><img src="CS301_Project_Supplementary_Materials_Group67/Experiment_Results/performance.png" alt="Running time of the heuristic with fitted curve"><figcaption><b>Figure 3.</b> Experimental running time of <code>heuristic_map</code> vs. input size <i>n</i> (95% confidence intervals) and the fitted curve on linear (left) and log-log (right) scales.</figcaption></figure>
+<p>Figure 3 shows the measured means with the fitted curve. On the log-log scale the data is close to a straight line, with <i>R</i><sup>2</sup> = 0.9989. The fit is not perfect, however: at <i>n</i> = 5000 it predicts 7.74 s, about 16% below the measured 9.24 s, which is visible on the linear scale. The measured points curve slightly upwards because the growth rate itself increases with <i>n</i> (see Section 8). The expression therefore describes the tested range and should not be used to extrapolate to much larger inputs.</p>
+
+<h1>6. Experimental Analysis of the Quality</h1>
+<p>Because the greedy heuristic is not guaranteed to find the minimum area, we measured how close its solutions are to the exact optimum using <code>quality.py</code>. For each problem size <i>n</i> = 4, 5, ..., 12, we generated 30 random instances (270 instances in total, using seeds <code>n * 1000 + s</code>) and solved every instance with both the exact backtracking algorithm and the greedy heuristic. Solution quality on each instance is measured by the <b>ratio to the optimum</b>:</p>
+<div class="eq">Ratio = Area(Heuristic Polygon) / Area(Optimal Polygon) &nbsp; (≥ 1)</div>
+<p>A ratio of 1 means the heuristic found a minimum-area polygon. Table 2 reports the mean ratio with its 95% confidence interval, the minimum and maximum observed ratios, the percentage of instances solved optimally, and the mean running time of the brute force solver.</p>
+<table><tr><th>n</th><th>Instances</th><th>Mean Ratio (95% CI)</th><th>Min Ratio</th><th>Max Ratio</th><th>Optimal Hits</th><th>Brute Force Mean Time (ms)</th></tr><tr><td>4</td><td>30</td><td>1.071 ± 0.097</td><td>1.000</td><td>2.114</td><td>93%</td><td>0.028</td></tr><tr><td>5</td><td>30</td><td>1.188 ± 0.134</td><td>1.000</td><td>2.453</td><td>70%</td><td>0.115</td></tr><tr><td>6</td><td>30</td><td>1.523 ± 0.292</td><td>1.000</td><td>5.068</td><td>40%</td><td>0.593</td></tr><tr><td>7</td><td>30</td><td>1.385 ± 0.140</td><td>1.000</td><td>2.467</td><td>27%</td><td>2.766</td></tr><tr><td>8</td><td>30</td><td>1.685 ± 0.285</td><td>1.000</td><td>4.277</td><td>7%</td><td>15.1</td></tr><tr><td>9</td><td>30</td><td>1.697 ± 0.236</td><td>1.000</td><td>3.374</td><td>13%</td><td>69.4</td></tr><tr><td>10</td><td>30</td><td>1.663 ± 0.182</td><td>1.000</td><td>3.072</td><td>3%</td><td>383.0</td></tr><tr><td>11</td><td>30</td><td>1.920 ± 0.231</td><td>1.000</td><td>3.949</td><td>3%</td><td>1710.8</td></tr><tr><td>12</td><td>30</td><td>1.781 ± 0.247</td><td>1.022</td><td>4.290</td><td>0%</td><td>8535.5</td></tr></table>
+<figcaption><b>Table 2.</b> Solution quality of <code>heuristic_map</code> compared against the exact optimum from <code>brute_force_map</code> (30 random instances per size).</figcaption>
+<figure><img src="CS301_Project_Supplementary_Materials_Group67/Experiment_Results/quality.png" alt="Solution quality and brute force time"><figcaption><b>Figure 4.</b> Left: mean ratio (with 95% CI) and worst-instance ratio for <i>n</i> = 4..12. Right: brute force mean running time on a semi-log scale.</figcaption></figure>
+<p>Two trends emerge from Table 2 and Figure 4. First, the mean ratio lies between 1.07 and 1.92 for all tested sizes. It tends to increase with <i>n</i>, but not steadily: it drops at <i>n</i> = 7, 10 and 12, and many of the confidence intervals overlap, so 30 instances per size are not enough to separate neighbouring sizes. The share of instances solved optimally falls clearly, from 93% at <i>n</i> = 4 to 0% at <i>n</i> = 12. Individual instances can be much worse than the average (up to 5.068 at <i>n</i> = 6 and 4.290 at <i>n</i> = 12). These experiments show that large ratios occur, but they neither prove nor rule out a constant worst-case bound, and they say nothing certain about sizes beyond <i>n</i> = 12.</p>
+<p>Second, the brute force running time is multiplied by about 4.1 to 5.5 for every added point, reaching 8.54 s at <i>n</i> = 12. This is the exponential growth expected from Section 3.1.2, and it is why exact search is impractical beyond roughly 12–13 points in our experiments.</p>
+
+<h1>7. Experimental Analysis of the Correctness of the Implementation (Functional Testing) of the Heuristic Algorithm</h1>
+<p>Even when an algorithm is proven correct (Section 3.2.1), coding mistakes can still enter the implementation (for example, wrong index wrap-around, mishandling equal <i>x</i>-coordinates, or missing a visibility case). To test <code>heuristic.py</code>, we built an automated test suite in <code>test_map.py</code> using Python's <code>unittest</code> framework, applying three functional testing methods:</p>
+<ol><li><b>Black-Box Testing (Equivalence Partitioning and Boundary Value Analysis):</b> Tests the implementation through its public interface only. We partition inputs into invalid classes (fewer than 3 points: <i>n</i> = 0, 1, 2; duplicate points; coordinates with |<i>c</i>| &gt; 10<sup>9</sup>; all expected to raise <code>ValueError</code>), boundary valid sizes (<i>n</i> = 3 and <i>n</i> = 4), and special valid cases (points in convex position, equal <i>x</i>-coordinates testing the tie-breaking, a hand-verified 5-point instance with known optimum area 10, and determinism / non-mutation of the input list).</li>
+<li><b>White-Box Testing (Branch Coverage):</b> Using small constructed polygons (Figure 2), we force each of the three outcomes of <code>sees_edge</code>: (i) a visible edge returning <code>True</code>, (ii) an edge behind the polygon rejected by the crossing check, and (iii) an edge where neither <i>p–A</i> nor <i>p–B</i> crosses any polygon edge, so only the vertex-inside-triangle check rejects it. We measured the coverage of the whole suite with <code>coverage.py</code>: it executes 45 of the 46 statements and 13 of the 14 branches of <code>heuristic.py</code> (97% combined). The only part never executed is the final “no completely visible edge” error in <code>heuristic_map</code>, which by Theorem 3 cannot be reached for valid inputs.</li>
+<li><b>Random Testing with Test Oracles:</b> To catch rare geometric bugs that hand-crafted inputs might miss, we run the heuristic on hundreds of random instances and check the outputs with two oracles:
+<ul><li><i>Simplicity oracle</i> (<code>is_simple_polygon</code>): a standalone <i>O</i>(<i>n</i><sup>2</sup>) checker in <code>geometry.py</code> that verifies the output is a permutation of all <i>n</i> vertices with no crossing, touching or overlapping edges. It has its own unit tests and is applied to 300 random instances with <i>n</i> = 3..80, 100 small-grid instances (<i>n</i> = 12, coordinates 0..30, producing near-degenerate angles), and 1 large instance with <i>n</i> = 1500.</li>
+<li><i>Lower-bound oracle</i> (<code>brute_force_map</code>): on 40 random 7-point instances, we confirm that the heuristic's area is never below the optimum. A smaller area would reveal an invalid polygon or an error in the exact solver.</li></ul></li></ol>
+<table><tr><th>Test Class</th><th>Testing Category</th><th>What Is Verified</th><th>Count</th><th>Result</th></tr>
+<tr><td class="l"><code>TestGeometry</code></td><td>Oracle verification</td><td class="l">Shoelace area, segment intersection (X, T, disjoint), simplicity checker (valid, bow-tie, missing vertex, collinear)</td><td>3</td><td>PASS</td></tr>
+<tr><td class="l"><code>TestBruteForce</code></td><td>Reference solver tests</td><td class="l">Known 5-point optimum (area 10), triangle (<i>n</i> = 3), error on <i>n</i> &lt; 3</td><td>3</td><td>PASS</td></tr>
+<tr><td class="l"><code>TestHeuristicBlackBox</code></td><td>Black-box (EP &amp; BVA)</td><td class="l"><i>n</i> &lt; 3, duplicates, |<i>c</i>| &gt; 10<sup>9</sup>, <i>n</i> = 3, <i>n</i> = 4, known 5-point bound, equal <i>x</i> tie-break, convex position, determinism and immutability</td><td>9</td><td>PASS</td></tr>
+<tr><td class="l"><code>TestHeuristicWhiteBox</code></td><td>White-box (branches)</td><td class="l">All 3 outcomes of <code>sees_edge</code></td><td>3</td><td>PASS</td></tr>
+<tr><td class="l"><code>TestHeuristicRandom</code></td><td>Random + oracles</td><td class="l">300 random (<i>n</i> = 3..80), 100 small-grid (<i>n</i> = 12), 40 lower-bound checks (<i>n</i> = 7), 1 large instance (<i>n</i> = 1500)</td><td>4</td><td>PASS</td></tr></table>
+<figcaption><b>Table 3.</b> Functional testing results from <code>python -m unittest -v test_map</code> (22/22 tests passed).</figcaption>
+<p>All 22 tests, covering more than 440 random and hand-crafted instances, passed. This gives strong confidence, although not a proof, that <code>heuristic_map</code> matches its design and produces valid simple polygons for inputs in general position.</p>
+
+<h1>8. Discussion</h1>
+<p><b>Theory vs. Experimental Performance:</b> Our theoretical worst-case bound for <code>heuristic_map</code> is <i>O</i>(<i>n</i><sup>3</sup>) and every run needs Ω(<i>n</i><sup>2</sup>) basic operations (Section 3.2.2), while the fitted growth rate is only <i>n</i><sup>1.411</sup> (Section 5). This is not a contradiction. Two effects explain the lower exponent:</p>
+<ol><li><b>Few visibility checks on random inputs:</b> The <i>O</i>(<i>n</i><sup>3</sup>) bound allows up to <i>k</i> visibility checks at step <i>k</i>. We counted the actual calls to <code>sees_edge</code> on random instances (<code>extra_checks.py</code>): on average 4.1 calls per inserted point for <i>n</i> = 100, 7.0 for <i>n</i> = 1000 and 9.0 for <i>n</i> = 5000. The cheapest edges are usually close to the new point and on the exposed right side of the polygon, so a visible edge is found quickly. The number of calls grows very slowly, so the work on random inputs is close to <i>n</i><sup>2</sup> log <i>n</i> rather than <i>n</i><sup>3</sup>.</li>
+<li><b>Fixed overhead per NumPy call:</b> Each <i>O</i>(<i>k</i>) scan runs inside compiled NumPy routines, while every call also has a fixed Python and NumPy overhead that does not depend on <i>k</i>. For small and medium <i>n</i> this overhead dominates and the total time grows much more slowly than quadratically. The quadratic part only becomes visible for large <i>n</i>: the local growth exponent is 1.39 between <i>n</i> = 10 and <i>n</i> = 100, but ln(9.242 / 2.036) / ln(5000 / 2000) ≈ 1.65 between <i>n</i> = 2000 and <i>n</i> = 5000. We expect it to keep rising towards 2 for larger inputs, so the asymptotic analysis and the measurements are consistent.</li></ol>
+<p><b>Quality vs. Scalability Trade-off:</b> Exact backtracking always finds the true optimum, but its mean time grows from 0.07 s at <i>n</i> = 9 to 8.54 s at <i>n</i> = 12. At that growth rate <i>n</i> = 20 would take weeks. The greedy heuristic solves <i>n</i> = 5000 points in about the same time (9.24 s), with an average area below twice the optimum for the sizes we could check (mean ratio 1.07–1.92 for <i>n</i> = 4..12). For larger <i>n</i> the optimum is unknown to us, so we cannot say how the ratio develops.</p>
+<p><b>Known Limitations and Possible Improvements:</b></p>
+<ul><li><b>Greedy shortsightedness:</b> Because decisions are never revisited, an early cheap insertion can force later points to add large triangles, which leads to occasional high ratios (such as 5.07 at <i>n</i> = 6). Running the sweep from several rotated directions and keeping the smallest polygon, or adding a local-search pass that changes the polygon whenever it stays simple and its area decreases, could improve the solution quality.</li>
+<li><b>General position assumption:</b> Theorem 3 only covers inputs with no three collinear points. <code>heuristic_map</code> does not check this condition, and <code>sees_edge</code> only detects proper crossings and points strictly inside the triangle. For collinear inputs it therefore often returns an invalid polygon without reporting an error: on 500 random sets of 8 points from a 6 × 6 grid, each with at least one collinear triple, 438 outputs were not simple and no error was raised (<code>extra_checks.py</code>). Such inputs must be excluded or perturbed beforehand. Checking the input for collinear triples, or treating touching points as blocking, would make the implementation safer.</li>
+<li><b>Coordinate domain and type checks:</b> To keep the 64-bit arithmetic exact, coordinates must be integers with |<i>c</i>| ≤ 10<sup>9</sup>. The range is checked but the type is not, so floating-point inputs would be silently truncated. An explicit type check would prevent this.</li></ul>
+<h1>References</h1>
+<ol><li>Fekete, S. P. (2000). On Simple Polygonalizations with Optimal Area. <i>Discrete &amp; Computational Geometry</i>, 23(1), 73–110.</li>
+<li>Cormen, T. H., Leiserson, C. E., Rivest, R. L., &amp; Stein, C. (2009). <i>Introduction to Algorithms</i> (3rd ed.), Section 33.1: Line-segment properties. MIT Press.</li>
+<li>Guibas, L. J., &amp; Yao, F. F. (1980). On Translating a Set of Rectangles. <i>Proceedings of the 12th Annual ACM Symposium on Theory of Computing (STOC)</i>, 154–160.</li>
+<li>Sharir, M., &amp; Sheffer, A. (2013). Counting Plane Graphs: Cross-Graph Charging Schemes. <i>Combinatorics, Probability and Computing</i>, 22(6), 935–954.</li></ol>
+</body></html>

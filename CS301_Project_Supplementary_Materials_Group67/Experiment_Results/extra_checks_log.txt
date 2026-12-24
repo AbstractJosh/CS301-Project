@@ -1,0 +1,4 @@
+n=  100  sees_edge calls per insertion: 4.08
+n= 1000  sees_edge calls per insertion: 7.02
+n= 5000  sees_edge calls per insertion: 9.02
+collinear inputs: 438 invalid polygons, 0 errors raised, out of 500
